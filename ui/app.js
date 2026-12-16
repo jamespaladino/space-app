@@ -170,7 +170,7 @@ function makeRow(item) {
   const isFolder = item.kind === 'folder' || item.kind === 'project';
   const name = el('button', { type: 'button', className: 'name', textContent: item.name + (isFolder ? '/' : '') });
   name.addEventListener('click', () => api('POST', 'preview', { id: item.id }).catch((e) => toast(e.message)));
-  const reveal = el('button', { type: 'button', className: 'reveal icon-button', title: 'Reveal in Finder', ariaLabel: `Reveal ${item.relPath} in Finder` }, icon('folder-open'));
+  const reveal = el('button', { type: 'button', className: 'reveal icon-button', title: 'Reveal in Finder', ariaLabel: `Reveal ${item.relPath} in Finder` }, icon('folder'));
   reveal.addEventListener('click', () => api('POST', 'reveal', { id: item.id }).catch((e) => toast(e.message)));
 
   const text = el('div', {}, name);
@@ -692,7 +692,8 @@ $('choose').addEventListener('click', async () => {
     if (changed) {
       $('notice').hidden = true;
       done = null;
-      if (history.state?.group !== 'map') history.replaceState(null, ''); // start the new folder on a main view
+      history.replaceState(null, ''); // a new folder starts on the overview
+      scrolls.overview = scrolls.map = 0;
       if (!polling) poll();
     }
   } catch (err) {
@@ -769,7 +770,10 @@ $('map').addEventListener('pointermove', (e) => {
 });
 $('map').addEventListener('pointerleave', () => ($('map-tip').hidden = true));
 // Anything that moves or replaces the rows takes the card away.
-addEventListener('scroll', () => hidePeek(), { passive: true });
+addEventListener('scroll', () => {
+  hidePeek();
+  document.documentElement.classList.toggle('scrolled', scrollY > 4);
+}, { passive: true });
 addEventListener('pointerdown', () => hidePeek());
 addEventListener('keydown', (e) => e.key === 'Escape' && hidePeek());
 let mapWidth = 0;

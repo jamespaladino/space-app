@@ -1,14 +1,15 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f6f6f4, #1c1d1e);
-  --panel: light-dark(#fff, #26282a);
+  --bg: light-dark(#f6f6f4, #141516);
+  --panel: light-dark(#fff, #1d1f20);
   --text: light-dark(#1d1f20, #ececea);
   --muted: light-dark(#62676a, #a2a7aa);
-  --line: light-dark(#eaebe9, #313437);
-  --tile: light-dark(#dcdedb, #3b3e41);
+  --line: light-dark(#eaebe9, #292b2e);
+  --tile: light-dark(#dcdedb, #333639);
   --selected: color-mix(in srgb, var(--accent) 13%, var(--panel));
   --hover: color-mix(in srgb, var(--text) 5%, transparent);
   --header: 76px;
+  --back: 46px; /* the strip behind the back button, where content scrolls under it */
   --inset: 12px; /* card edge to row */
   --pad: 16px; /* row edge to its contents */
   --accent: light-dark(#0b6b57, #5cc9ad);
@@ -22,7 +23,7 @@
 [hidden] { display: none !important; }
 body { position: relative; display: flex; flex-direction: column; min-height: 100vh; margin: 0; background: var(--bg); color: var(--text); }
 h1, h2, h3, p, dl, dd, ul { margin: 0; }
-html { scroll-padding: calc(var(--header) + 44px) 0 100px; } /* keep focused rows clear of the fixed bars */
+html { scroll-padding: calc(var(--header) + var(--back) + 44px) 0 100px; } /* keep focused rows clear of the fixed bars */
 main { width: 100%; max-width: 1080px; margin: 0 auto; padding: 44px 24px 24px; }
 main { flex: 1; }
 header {
@@ -61,6 +62,10 @@ button:disabled { opacity: .5; cursor: default; }
 #show-settings { flex: none; margin: 0 -7px 0 auto; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+/* The browser's own empty box has a fill, so draw just the outline. */
+input[type=checkbox]:not(:checked, :indeterminate) { appearance: none; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); border-radius: 3px; background: none; }
+:is(label, .row):hover > input[type=checkbox]:not(:checked, :indeterminate), #all:not(:checked, :indeterminate):hover { border-color: var(--muted); }
+input[type=checkbox]:disabled:not(:checked, :indeterminate) { opacity: .5; }
 
 #status { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; padding: 24px; text-align: center; pointer-events: none; }
 #status progress { width: 280px; max-width: 100%; margin-top: 14px; }
@@ -100,7 +105,7 @@ dd { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .category-head span:first-child { grid-column: 1 / 3; margin-left: -32px; } /* starts above the checkbox */
 .category {
   align-items: center;
-  flex: 1; min-width: 0; padding: 12px var(--pad) 12px 4px; text-align: left; border: 0; border-radius: 8px; background: none;
+  flex: 1; min-width: 0; min-height: 64px; padding: 10px var(--pad) 10px 4px; text-align: left; border: 0; border-radius: 8px; background: none;
 }
 .category:focus-visible { outline-offset: -2px; }
 .icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; color: var(--muted); background: color-mix(in srgb, var(--text) 7%, transparent); }
@@ -129,12 +134,13 @@ dd { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .tile-size { color: var(--muted); font-variant-numeric: tabular-nums; }
 .tile-head { display: flex; align-items: center; gap: 6px; padding: 0 4px; border-radius: 4px; background: none; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .tile-head .tile-size { font-weight: 400; }
-.tile:hover, .tile-head:hover { box-shadow: inset 0 0 0 2px var(--text); }
+/* A tint over whatever colour the block has. */
+.tile:hover, .tile-head:hover { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--text) 8%, transparent); }
 .tile.part { background: linear-gradient(to right, color-mix(in srgb, var(--accent) 40%, var(--tile)) var(--share), var(--tile) var(--share)); }
 .tile.on { background: var(--accent); color: var(--on-accent); }
 .tile .tile-size { color: inherit; }
 .why:empty { display: none; }
-#map-tip { position: fixed; z-index: 3; max-width: 340px; padding: 8px 11px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 12px; pointer-events: none; overflow-wrap: anywhere; }
+#map-tip { position: fixed; z-index: 3; max-width: 340px; padding: 8px 11px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 8px 30px rgb(0 0 0 / .18); font-size: 12px; pointer-events: none; overflow-wrap: anywhere; }
 
 /* Every title starts at the same height. The space above it is where the back link goes. */
 .page-title { margin: 0 0 16px; font-size: 24px; line-height: 32px; }
@@ -161,7 +167,10 @@ dd { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 #detail-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 14px; }
 #detail-title { margin-bottom: 2px; outline: none; }
-#back { position: absolute; top: calc(var(--header) + 8px); left: 8px; display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; } /* in the corner, not the column */
+#back { position: fixed; z-index: 2; top: calc(var(--header) + 8px); left: 8px; display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; } /* in the corner, not the column */
+/* Only once scrolled, or it would dim the title. The list's own header sits on top of it. */
+#detail::before { content: ""; position: fixed; z-index: 1; top: var(--header); left: var(--side, 0); right: 0; height: calc(var(--back) + 28px); background: linear-gradient(var(--bg) var(--back), transparent); pointer-events: none; opacity: 0; transition: opacity .15s; }
+.scrolled #detail::before { opacity: 1; }
 #detail-count { color: var(--muted); font-variant-numeric: tabular-nums; }
 #tools { flex: none; display: flex; align-items: center; gap: 8px; }
 #search-box { display: flex; align-items: center; gap: 8px; width: 240px; height: 36px; padding: 0 14px; border-radius: 18px; background: var(--panel); color: var(--muted); }
@@ -189,16 +198,17 @@ dd { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 #rows { list-style: none; display: flex; flex-direction: column; gap: 2px; padding: 0 var(--inset) var(--inset); }
 /* "clip", unlike "hidden", lets the header stay in view while scrolling. */
 .list { background: var(--panel); border-radius: 10px; overflow: clip; }
-.row-head, .category-head { align-items: center; padding: 12px calc(var(--inset) + var(--pad)) 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
+/* A steady beat: headers are 48px, and rows are all one height with or without a second line. */
+.row-head, .category-head { align-items: center; height: 48px; padding: 4px calc(var(--inset) + var(--pad)) 0; color: var(--muted); font-size: 12px; font-weight: 600; }
 .category-head { padding-left: calc(var(--inset) + var(--pad) + 32px); } /* past the checkbox */
-.row-head { gap: 4px 14px; position: sticky; top: var(--header); z-index: 1; background: var(--bg); } /* opaque, as rows scroll under it */
+.row-head { gap: 4px 14px; position: sticky; top: calc(var(--header) + var(--back)); z-index: 1; background: var(--bg); } /* opaque, as rows scroll under it */
 /* The card's own colour, rounded, so the card keeps its top corners while this is stuck. */
 .row-head::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 10px 10px 0 0; background: var(--panel); }
 .row, .row-head { display: grid; grid-template-columns: 16px minmax(0, 1fr) 88px 72px 32px; }
 .row {
   gap: 4px 14px; align-items: center;
-  padding: 9px var(--pad); border-radius: 8px;
-  content-visibility: auto; contain-intrinsic-size: auto 60px;
+  min-height: 52px; padding: 7px var(--pad); border-radius: 8px;
+  content-visibility: auto; contain-intrinsic-size: auto 52px;
 }
 .name { border: 0; background: none; padding: 0; text-align: left; font-weight: 550; overflow-wrap: anywhere; border-radius: 3px; }
 .name:hover { text-decoration: underline; }
@@ -254,7 +264,7 @@ dialog details .num { flex: none; }
 @media (max-width: 899px) { header nav svg, header > .icon-button span { display: none; } }
 /* Wide windows have a sidebar. */
 @media (min-width: 900px) {
-  :root { --header: 0px; --side: 248px; }
+  :root { --header: 0px; --side: 248px; --back: 54px; }
   body { display: grid; grid-template: 1fr auto / var(--side) minmax(0, 1fr); }
   header { grid-area: 1 / 1 / 3 / 2; align-self: start; flex-direction: column; align-items: stretch; gap: 2px; height: 100vh; padding: 24px 12px 16px; border-right: 1px solid var(--line); overflow-y: auto; }
   main { grid-area: 1 / 2; padding-top: 64px; }
@@ -272,6 +282,8 @@ dialog details .num { flex: none; }
   #status { left: var(--side); }
   #toast { left: calc(50% + var(--side) / 2); }
 }
+/* Here the back button has the margin to itself, so the list sticks level with it. */
+@media (min-width: 1520px) { :root { --back: 12px; } }
 @media (max-width: 480px) { #brand { display: none; } } /* the folder name needs the room */
 @media (max-width: 680px) {
   dialog { padding: 20px 16px 16px; }
@@ -297,6 +309,7 @@ dialog details .num { flex: none; }
   #detail .row-head .age { display: none; }
   #detail-head { flex-direction: column; align-items: flex-start; gap: 12px; }
   .row, .row-head { grid-template-columns: 16px minmax(0, 1fr) auto; }
+  .row { padding-block: 10px; }
   .row .size { grid-area: 1 / 3; }
   .row .age { grid-area: 2 / 2; text-align: left; }
   #detail .row .age::before { content: "Last used: "; } /* its column header is hidden here */
