@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sweep</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<!-- Icons: Lucide v1.93.0, https://lucide.dev (see LUCIDE-LICENSE.txt) -->
+<svg hidden>
+  <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></symbol>
+  <symbol id="icon-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
+  <symbol id="icon-folder-open" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" /></symbol>
+  <symbol id="icon-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></symbol>
+  <symbol id="icon-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></symbol>
+  <symbol id="icon-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+  <symbol id="icon-video" viewBox="0 0 24 24"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" /><rect x="2" y="6" width="14" height="12" rx="2" /></symbol>
+  <symbol id="icon-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol>
+  <symbol id="icon-pen-tool" viewBox="0 0 24 24"><path d="m18 13-.654-4.736a4 4 0 0 0-2.756-3.266l-9.163-2.9a2 2 0 0 0-2.017.493l-.82.819a2 2 0 0 0-.492 2.017l2.9 9.163a4 4 0 0 0 3.266 2.756L13 18" /><path d="M18.648 12.352a1.205 1.205 0 0 1 1.704 0l1.296 1.296a1.205 1.205 0 0 1 0 1.704l-6.296 6.296a1.205 1.205 0 0 1-1.704 0l-1.296-1.296a1.205 1.205 0 0 1 0-1.704z" /><path d="m3 3 6.586 6.586" /><circle cx="11" cy="11" r="2" /></symbol>
+  <symbol id="icon-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
+  <symbol id="icon-music" viewBox="0 0 24 24"><path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19" /><circle cx="18" cy="16" r="3" /><circle cx="6" cy="19" r="3" /></symbol>
+  <symbol id="icon-app-window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M14 4v4" /><path d="M18 4v4" /><path d="M2 8h20" /></symbol>
+  <symbol id="icon-type" viewBox="0 0 24 24"><path d="M12 4v16" /><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2" /><path d="M9 20h6" /></symbol>
+  <symbol id="icon-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6" /><path d="m8 6-6 6 6 6" /></symbol>
+  <symbol id="icon-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /></symbol>
+  <symbol id="icon-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></symbol>
+  <symbol id="icon-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></symbol>
+  <symbol id="icon-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+  <symbol id="icon-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+  <symbol id="icon-folders" viewBox="0 0 24 24"><path d="M20 5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h2.5a1.5 1.5 0 0 1 1.2.6l.6.8a1.5 1.5 0 0 0 1.2.6z" /><path d="M3 8.268a2 2 0 0 0-1 1.738V19a2 2 0 0 0 2 2h11a2 2 0 0 0 1.732-1" /></symbol>
+  <symbol id="icon-file-archive" viewBox="0 0 24 24"><path d="M13.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v11.5" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M8 12v-1" /><path d="M8 18v-2" /><path d="M8 7V6" /><circle cx="8" cy="20" r="2" /></symbol>
+  <symbol id="icon-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /><path d="M12 22V12" /><polyline points="3.29 7 12 12 20.71 7" /><path d="m7.5 4.27 9 5.15" /></symbol>
+  <symbol id="icon-camera" viewBox="0 0 24 24"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /><circle cx="12" cy="13" r="3" /></symbol>
+  <symbol id="icon-hard-drive" viewBox="0 0 24 24"><path d="M10 16h.01" /><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /><path d="M21.946 12.013H2.054" /><path d="M6 16h.01" /></symbol>
+  <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></symbol>
+</svg>
+
+<header>
+  <h1>Sweep</h1>
+  <div id="source">
+    <button id="choose" type="button"><svg aria-hidden="true"><use href="#icon-folder-open"></use></svg><span id="folder-name"></span><svg aria-hidden="true"><use href="#icon-chevrons-up-down"></use></svg></button>
+    <button id="rescan" type="button" class="icon-button" title="Scan again" aria-label="Scan again" disabled><svg aria-hidden="true"><use href="#icon-refresh-cw"></use></svg></button>
+  </div>
+  <nav aria-label="Views">
+    <button id="show-overview" type="button" disabled>Overview</button>
+    <button id="show-map" type="button" disabled>Storage</button>
+  </nav>
+  <button id="show-removed" type="button" class="icon-button" title="History" aria-label="History" disabled><svg aria-hidden="true"><use href="#icon-history"></use></svg></button>
+</header>
+
+<main>
+  <section id="status" role="status">
+    <p id="status-text">Starting…</p>
+    <progress id="status-bar"></progress>
+  </section>
+
+  <section id="notice" role="status" hidden>
+    <div>
+      <p id="notice-text"></p>
+      <ul id="notice-list"></ul>
+    </div>
+    <button id="notice-close" type="button">Dismiss</button>
+  </section>
+  <p id="dry-run" hidden>Dry run: Sweep will check everything but move nothing.</p>
+
+  <div id="overview" hidden>
+    <h2 class="page-title">Overview</h2>
+    <dl id="summary">
+      <div id="clearing"><dt>Selected to remove</dt><dd id="sum-selected"></dd></div>
+      <div><dt>Scanned</dt><dd id="scan-total"></dd><dd id="scan-unread" hidden></dd></div>
+      <div><dt>Safe to remove</dt><dd id="sum-safe"></dd></div>
+      <div><dt>Worth a review</dt><dd id="sum-review"></dd></div>
+    </dl>
+    <div id="categories"></div>
+  </div>
+
+  <section id="detail" aria-labelledby="detail-title" hidden>
+    <button id="back" type="button"><svg aria-hidden="true"><use href="#icon-chevron-left"></use></svg><span id="back-label">Overview</span></button>
+    <div id="detail-head">
+      <div>
+        <h2 id="detail-title" tabindex="-1"></h2>
+        <p id="detail-hint"></p>
+      </div>
+    </div>
+    <div id="tools">
+      <p id="detail-count" role="status"></p>
+      <label id="sort-label">Sort by
+        <select id="sort">
+          <option value="largest">Largest first</option>
+          <option value="smallest">Smallest first</option>
+          <option value="least recent">Least recently used first</option>
+          <option value="most recent">Most recently used first</option>
+        </select>
+      </label>
+      <label id="search-box"><svg aria-hidden="true"><use href="#icon-search"></use></svg><input id="search" type="search" placeholder="Search" aria-label="Search this page" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <div class="list">
+      <div class="row-head">
+        <input id="all" type="checkbox" aria-label="Select all" title="Select all">
+        <span>Name</span>
+        <button id="sort-age" type="button" class="num sort age">Last used</button>
+        <button id="sort-size" type="button" class="num sort">Size</button>
+      </div>
+      <ul id="rows"></ul>
+      <p id="no-match" hidden>No matches</p>
+    </div>
+  </section>
+
+  <section id="map-page" aria-labelledby="map-title" hidden>
+    <h2 id="map-title" class="page-title">Storage</h2>
+    <div id="map-card">
+      <div id="map" aria-hidden="true"></div>
+      <p id="map-note" hidden></p>
+    </div>
+    <div id="type-list" class="categories"></div>
+  </section>
+
+  <section id="removed" aria-labelledby="removed-title" hidden>
+    <div id="removed-head">
+      <div>
+        <h2 id="removed-title" tabindex="-1">History</h2>
+      </div>
+      <button id="open-trash" type="button">Open Trash</button>
+    </div>
+    <div id="removed-list" class="list" hidden>
+      <div class="row-head">
+        <span>Name</span>
+        <span class="num age">Removed</span>
+        <span class="num">Size</span>
+      </div>
+      <ul id="removed-rows"></ul>
+    </div>
+    <p id="removed-empty" hidden></p>
+  </section>
+</main>
+
+<footer id="actions" hidden>
+  <p id="selection" aria-live="polite"></p>
+  <button id="move" type="button" class="primary">Move to Trash</button>
+</footer>
+
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <h2 id="confirm-title"></h2>
+  <p id="confirm-note"></p>
+  <p id="confirm-unsuggested" hidden></p>
+  <div id="confirm-warning" hidden>
+    <p><strong>No copy would be left of these:</strong></p>
+    <ul></ul>
+  </div>
+  <progress id="confirm-progress" aria-label="Moving to Trash" hidden></progress>
+  <div class="buttons">
+    <button id="cancel" type="button">Cancel</button>
+    <button id="confirm-move" type="button" class="primary">Move to Trash</button>
+  </div>
+</dialog>
+
+<div id="map-tip" hidden></div>
+<p id="toast" role="alert" hidden></p>
+</body>
+</html>

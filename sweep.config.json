@@ -1,0 +1,10 @@
+{
+  "folder": "~/Downloads",
+  "maxDepth": 5,
+  "largeFileMB": 500,
+  "largeFileIdleDays": 90,
+  "staleIdleDays": 180,
+  "screenshotAgeDays": 30,
+  "incompleteActiveHours": 24,
+  "port": 4177
+}

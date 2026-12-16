@@ -1,0 +1,13 @@
+{
+  "name": "sweep",
+  "version": "0.1.0",
+  "description": "Scan one folder, explain what could go, and (after review) move it to the Trash.",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/main.js",
+    "scan": "node src/cli.js",
+    "test": "node --test"
+  }
+}
