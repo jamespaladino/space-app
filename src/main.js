@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import { loadConfig } from './config.js';
 import { createSchedule } from './schedule.js';
 import { startServer } from './server.js';
+import { createSettings } from './settings.js';
 
 const HELP = `Usage: npm start -- [folder] [options]
 
@@ -26,8 +27,9 @@ async function main() {
   // Started by Sweep.app: print only the address, and stop once no page has been open for a while.
   const inApp = opts.app;
   const stop = () => server.close().then(() => process.exit(0));
+  const settings = createSettings();
   const server = await startServer(config, {
-    dryRun: opts['dry-run'], schedule: createSchedule(),
+    dryRun: opts['dry-run'], settings, schedule: createSchedule({ settings }),
     idleMs: inApp ? 10 * 60_000 : 0, onIdle: () => stop(),
   });
   for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, stop);

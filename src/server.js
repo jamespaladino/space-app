@@ -8,14 +8,13 @@ import { execFile, spawn } from 'node:child_process';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import http from 'node:http';
-import { homedir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { analyze as realAnalyze } from './analyze.js';
 import { resolveSelection } from '../ui/selection.js';
-import { readLog } from './removal-log.js';
 import { removeItems } from './remove.js';
 import { rules } from './rules/index.js';
+import { APPEARANCES } from './settings.js';
 
 const run = promisify(execFile);
 const UI = new URL('../ui/', import.meta.url);
@@ -42,7 +41,6 @@ export const finder = {
       if (preview === child) preview = null;
     });
   },
-  openTrash: () => run('/usr/bin/open', [path.join(homedir(), '.Trash')]),
   // The standard macOS folder picker. Resolves to null if cancelled.
   chooseFolder: (current) =>
     new Promise((resolve, reject) => {
@@ -89,7 +87,7 @@ async function readJson(req) {
   }
 }
 
-export async function startServer(config, { port = config.port, dryRun = false, analyze = realAnalyze, actions = finder, trash, logFile, schedule, idleMs = 0, onIdle } = {}) {
+export async function startServer(config, { port = config.port, dryRun = false, analyze = realAnalyze, actions = finder, trash, logFile, settings, schedule, idleMs = 0, onIdle } = {}) {
   const token = randomBytes(24).toString('hex');
   let generation = 0;
   let byId = new Map();
@@ -114,7 +112,7 @@ export async function startServer(config, { port = config.port, dryRun = false, 
   function stayOpen(req, res) {
     pages++;
     clearTimeout(idleTimer);
-    schedule?.used().catch(() => {}); // only affects when Sweep next opens itself
+    settings?.update({ lastUsed: new Date().toISOString() }).catch(() => {}); // only affects when Sweep next opens itself
     res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
     res.write('open\n');
     res.on('close', () => {
@@ -236,6 +234,8 @@ export async function startServer(config, { port = config.port, dryRun = false, 
     }
   }
 
+  const readSettings = async () => ({ ...(await schedule.get()), appearance: (await settings.read()).appearance });
+
   const api = {
     'GET /api/state': async () => state,
     'POST /api/scan': async () => {
@@ -244,13 +244,16 @@ export async function startServer(config, { port = config.port, dryRun = false, 
     },
     'POST /api/trash': startRemoval,
     'GET /api/trash': async () => job,
-    'GET /api/removed': async () => ({ entries: (await readLog(logFile)).slice(-500).reverse() }),
-    'GET /api/settings': () => schedule.get(),
+    'GET /api/settings': readSettings,
     'POST /api/settings': async (req) => {
-      await schedule.set((await readJson(req)).every);
-      return schedule.get();
+      const { every, appearance } = await readJson(req);
+      if (appearance !== undefined) {
+        if (!APPEARANCES.includes(appearance)) throw new HttpError(400, 'Unknown appearance');
+        await settings.update({ appearance });
+      }
+      if (every !== undefined) await schedule.set(every);
+      return readSettings();
     },
-    'POST /api/open-trash': async () => void (await actions.openTrash()),
     'POST /api/choose-folder': chooseFolder,
     'POST /api/reveal': async (req) => void (await actions.reveal((await itemFor(req)).path)),
     'POST /api/preview': async (req) => void (await actions.preview((await itemFor(req)).path)),
@@ -272,7 +275,13 @@ export async function startServer(config, { port = config.port, dryRun = false, 
       const { pathname } = new URL(req.url, 'http://127.0.0.1');
       if (req.method === 'GET' && Object.hasOwn(STATIC, pathname)) {
         const [file, type] = STATIC[pathname];
-        return send(200, type, await readFile(new URL(file, UI)));
+        let body = await readFile(new URL(file, UI));
+        if (pathname === '/' && settings) {
+          // In the page from the start, so it never flashes the other colours first.
+          const { appearance } = await settings.read();
+          body = body.toString().replace('<html ', `<html data-appearance="${appearance}" `);
+        }
+        return send(200, type, body);
       }
       const handler = `${req.method} ${pathname}`;
       if (!Object.hasOwn(api, handler) && handler !== 'GET /api/page') throw new HttpError(404, 'Not found');

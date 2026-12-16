@@ -157,7 +157,7 @@ test('server: moves by id, lists removals, then rescans', async () => {
     const { id } = items.find((i) => i.name === 'x.crdownload');
     assert.equal((await call('POST', 'trash', { ids: [id] })).http, 200);
     assert.equal((await until('trash', 'done')).result.moved, 1);
-    assert.equal((await call('GET', 'removed')).body.entries[0].originalPath, at('x.crdownload'));
+    assert.equal((await readLog(logFile)).at(-1).originalPath, at('x.crdownload'));
     assert(!(await until('state', 'ready')).items.some((i) => i.name === 'x.crdownload'));
     assert.deepEqual(asked, [at('x.crdownload')]);
 
@@ -166,7 +166,7 @@ test('server: moves by id, lists removals, then rescans', async () => {
     const font = files.find((f) => f.relPath === 'fonts/f.ttf');
     assert.equal((await call('POST', 'trash', { ids: [font.id] })).http, 200);
     assert.equal((await until('trash', 'done')).result.moved, 1);
-    const [entry] = (await call('GET', 'removed')).body.entries;
+    const entry = (await readLog(logFile)).at(-1);
     assert.deepEqual([entry.originalPath, entry.reason], [at('fonts/f.ttf'), 'Chosen by you on the storage map']);
   } finally {
     await s.close();

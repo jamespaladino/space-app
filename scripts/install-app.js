@@ -10,7 +10,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
-import { APP_ID, APP_PATH, createSchedule, EVERY } from '../src/schedule.js';
+import { APP_ID, APP_PATH, createSchedule } from '../src/schedule.js';
+import { EVERY } from '../src/settings.js';
 
 const run = promisify(execFile);
 const here = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));

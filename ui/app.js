@@ -47,7 +47,7 @@ let everything = []; // flagged items plus all other files
 let selected = new Set();
 let groups = new Map(); // key -> { key, section, title, items, button, box }
 let types = new Map(); // the same shape, one per file type
-let view = null; // 'overview', 'map', 'removed', 'settings' or 'detail'
+let view = null; // 'overview', 'map', 'settings' or 'detail'
 let open = null; // the group or type being viewed in 'detail'
 let shown = []; // its items that match the search
 let rows = new Map(); // id -> { box, note }, for the open group only
@@ -114,7 +114,7 @@ function toast(message) {
 }
 
 function showStatus(text, progress) {
-  $('overview').hidden = $('detail').hidden = $('map-page').hidden = $('removed').hidden = $('settings').hidden = $('actions').hidden = true;
+  $('overview').hidden = $('detail').hidden = $('map-page').hidden = $('settings').hidden = $('actions').hidden = $('rescan').hidden = true;
   $('map-tip').hidden = true;
   view = null;
   markTab();
@@ -141,9 +141,13 @@ async function poll() {
   $('folder-name').textContent = folder;
   $('choose').title = `${state.folder ?? ''}\nChoose another folder…`.trim();
   $('choose').ariaLabel = `${folder}, choose another folder`;
-  $('rescan').disabled = !['ready', 'error'].includes(state.status);
+  $('rescan').disabled = false;
   if (state.status === 'ready') return showReview(state);
-  if (state.status === 'error') return showStatus(state.message);
+  if (state.status === 'error') {
+    showStatus(state.message);
+    $('rescan').hidden = false;
+    return;
+  }
   const p = state.progress;
   showStatus(p ? `${PHASES[p.phase]}: ${p.done.toLocaleString()}${p.total ? ` of ${p.total.toLocaleString()}` : ''}` : 'Starting…', p ?? {});
   polling = true;
@@ -257,7 +261,7 @@ function goTo(key) {
 // The header shows which of the two main views you are in, also on their inner pages.
 function markTab() {
   const current = view === 'detail' ? (types.has(open.key) ? 'map' : 'overview') : view;
-  for (const page of ['overview', 'map', 'removed', 'settings']) {
+  for (const page of ['overview', 'map', 'settings']) {
     const button = $(`show-${page}`);
     button.disabled = !view; // nothing to show while scanning
     if (page === current) button.setAttribute('aria-current', 'page');
@@ -269,12 +273,12 @@ function showView(key) {
   const previous = open;
   const cameFrom = view;
   open = groups.get(key) ?? types.get(key) ?? null;
-  view = open ? 'detail' : ['map', 'removed', 'settings'].includes(key) ? key : 'overview';
+  view = open ? 'detail' : ['map', 'settings'].includes(key) ? key : 'overview';
   markTab();
   $('overview').hidden = view !== 'overview';
   $('map-page').hidden = view !== 'map';
-  $('removed').hidden = view !== 'removed';
   $('settings').hidden = view !== 'settings';
+  $('rescan').hidden = !['overview', 'map'].includes(view);
   $('detail').hidden = view !== 'detail';
   $('map-tip').hidden = true;
   rows = new Map();
@@ -283,18 +287,15 @@ function showView(key) {
   shown = open?.items ?? [];
   if (open) {
     $('back-label').textContent = types.has(key) ? 'Storage' : 'Overview';
+    $('back').ariaLabel = `Back to ${$('back-label').textContent}`;
     $('detail-title').textContent = open.title;
-    $('detail-hint').textContent = open.hint;
     $('rows').append(...open.items.map(makeRow));
     sortRows();
   }
   if (view === 'map') drawMap();
   refresh();
 
-  if (view === 'removed') {
-    scrollTo(0, 0);
-    showRemoved();
-  } else if (view === 'settings') {
+  if (view === 'settings') {
     scrollTo(0, 0);
     $('settings-title').focus({ preventScroll: true });
     showSettings();
@@ -360,57 +361,30 @@ function drawMap() {
   map.replaceChildren(...nodes);
 }
 
-async function showRemoved() {
-  $('removed-title').focus({ preventScroll: true });
-  $('removed-list').hidden = true;
-  $('removed-empty').hidden = false;
-  $('removed-empty').textContent = 'Loading…';
-  try {
-    const { entries } = await api('GET', 'removed');
-    $('removed-empty').textContent = 'Nothing yet. Items you move to the Trash with Sweep are listed here.';
-    $('removed-empty').hidden = entries.length > 0;
-    $('removed-list').hidden = !entries.length;
-    $('removed-rows').replaceChildren(...entries.map((e) => {
-      const cut = e.originalPath.lastIndexOf('/');
-      return el('li', { className: 'row' },
-        el('div', {},
-          el('div', { className: 'name', textContent: e.originalPath.slice(cut + 1) }),
-          el('div', { className: 'where', textContent: `from ${e.originalPath.slice(0, cut)}` }),
-          el('div', { className: 'why', textContent: e.reason })),
-        el('span', { className: 'num age', textContent: new Date(e.timestamp).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) }),
-        el('span', { className: 'num size', textContent: size(e.size) }));
-    }));
-  } catch (err) {
-    $('removed-empty').textContent = err.message;
-  }
-}
-
 const everyLabel = (days) => (!days ? 'Never' : days === 7 ? 'Every week' : days === 14 ? 'Every 2 weeks' : `Every ${days} days`);
 
-function drawSchedule(s) {
-  const hadFocus = $('schedule').contains(document.activeElement);
-  $('schedule-options').replaceChildren(...s.options.map((days) => {
-    const input = el('input', { type: 'radio', name: 'every', checked: days === s.every, disabled: days > 0 && !s.hasApp });
-    input.addEventListener('change', () => saveSchedule(days, s));
-    return el('label', { className: 'option' }, input, el('span', { textContent: everyLabel(days) }));
-  }));
+let settings = null; // as last saved
+function drawSettings(s) {
+  settings = s;
+  document.documentElement.dataset.appearance = $('appearance').value = s.appearance;
+  $('schedule').replaceChildren(...s.options.map((days) => el('option', { value: days, textContent: everyLabel(days), disabled: days > 0 && !s.hasApp })));
+  $('schedule').value = s.every;
   if (!s.hasApp) $('schedule-hint').textContent = 'This needs the Sweep app. Install it with: npm run install-app';
-  if (hadFocus) $('schedule-options').querySelector(':checked')?.focus();
 }
 
 async function showSettings() {
   try {
-    drawSchedule(await api('GET', 'settings'));
+    drawSettings(await api('GET', 'settings'));
   } catch (err) {
     toast(err.message);
   }
 }
 
-async function saveSchedule(every, before) {
+async function saveSettings(change) {
   try {
-    drawSchedule(await api('POST', 'settings', { every }));
+    drawSettings(await api('POST', 'settings', change));
   } catch (err) {
-    drawSchedule(before); // show what is really set
+    drawSettings(settings); // show what is really set
     toast(err.message);
   }
 }
@@ -531,7 +505,7 @@ function refresh() {
   $('selection').textContent = n ? `${n.toLocaleString()} selected · ${size(sel.size)}` : '';
   setStat('sum-selected', sel.size, plural(n));
   $('move').disabled = n === 0;
-  $('actions').hidden = n === 0 || !view || view === 'removed' || view === 'settings';
+  $('actions').hidden = n === 0 || !view || view === 'settings';
   return sel;
 }
 
@@ -578,6 +552,8 @@ $('choose').addEventListener('click', async () => {
     $('choose').disabled = false;
   }
 });
+$('appearance').addEventListener('change', () => saveSettings({ appearance: $('appearance').value }));
+$('schedule').addEventListener('change', () => saveSettings({ every: Number($('schedule').value) }));
 $('move').addEventListener('click', () => {
   const sel = refresh();
   $('confirm-title').textContent = `Move ${plural(sel.moving.length)} (${size(sel.size)}) to the Trash?`;
@@ -596,7 +572,7 @@ $('cancel').addEventListener('click', () => $('confirm').close());
 $('confirm').addEventListener('cancel', (e) => moving && e.preventDefault()); // Esc
 $('confirm-move').addEventListener('click', moveSelected);
 $('notice-close').addEventListener('click', () => ($('notice').hidden = true));
-for (const page of ['overview', 'map', 'removed', 'settings']) {
+for (const page of ['overview', 'map', 'settings']) {
   $(`show-${page}`).addEventListener('click', () => {
     if (view && view !== page) goTo(page); // no view yet while scanning
   });
@@ -635,7 +611,6 @@ new ResizeObserver(([entry]) => {
   drawMap();
   refresh();
 }).observe($('map'));
-$('open-trash').addEventListener('click', () => api('POST', 'open-trash').catch((e) => toast(e.message)));
 
 poll();
 stayConnected();

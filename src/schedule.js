@@ -5,17 +5,17 @@
 // than setting one date a month away, means a Mac that was asleep or off that
 // day catches up later. Choosing "Never" removes the launchd entry completely.
 import { execFile } from 'node:child_process';
-import { access, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { homedir, userInfo } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { createSettings, EVERY } from './settings.js';
 
 const run = promisify(execFile);
 export const APP_ID = 'local.sweep.app';
 export const APP_PATH = '/Applications/Sweep.app';
 export const LABEL = 'local.sweep.schedule';
-export const EVERY = [0, 7, 14, 30, 90]; // days; 0 is never
 const CHECK = fileURLToPath(new URL('./schedule-check.js', import.meta.url));
 
 /** The day it next opens, or null. Whole calendar days, so the time of day you last used it doesn't matter. */
@@ -50,7 +50,7 @@ export function agentPlist({ node = process.execPath, check = CHECK, app = APP_P
 }
 
 export function createSchedule({
-  file = path.join(homedir(), 'Library/Application Support/Sweep/settings.json'),
+  settings = createSettings(),
   agent = path.join(homedir(), `Library/LaunchAgents/${LABEL}.plist`),
   app = APP_PATH,
   launchctl = (...args) => run('/bin/launchctl', args),
@@ -58,24 +58,7 @@ export function createSchedule({
   const domain = `gui/${userInfo().uid}`;
   const job = `${domain}/${LABEL}`;
 
-  async function read() {
-    try {
-      const saved = JSON.parse(await readFile(file, 'utf8'));
-      return { every: EVERY.includes(saved.every) ? saved.every : 0, lastUsed: Number.isFinite(Date.parse(saved.lastUsed)) ? saved.lastUsed : null };
-    } catch (err) {
-      if (err.code === 'ENOENT' || err instanceof SyntaxError || err instanceof TypeError) return { every: 0, lastUsed: null };
-      throw err;
-    }
-  }
-
-  async function write(settings) {
-    await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-    const tmp = `${file}.${process.pid}.tmp`;
-    await writeFile(tmp, `${JSON.stringify(settings, null, 2)}\n`, { mode: 0o600 });
-    await rename(tmp, file);
-  }
-
-  // One change at a time, so two quick clicks can't overwrite each other.
+  // One change at a time, so two quick clicks can't overlap.
   let last = Promise.resolve();
   const inTurn = (fn) => (last = last.catch(() => {}).then(fn));
 
@@ -102,24 +85,22 @@ export function createSchedule({
   }
 
   return {
-    read,
     async get() {
-      return { every: (await read()).every, options: EVERY, hasApp: await hasApp() };
+      return { every: (await settings.read()).every, options: EVERY, hasApp: await hasApp() };
     },
     set: (every) =>
       inTurn(async () => {
         if (!EVERY.includes(every)) throw Object.assign(new Error('Unknown schedule'), { status: 400 });
         if (every && !(await hasApp())) throw Object.assign(new Error('Install the Sweep app first: npm run install-app'), { status: 409 });
-        const { lastUsed } = await read();
+        const { lastUsed } = await settings.read();
         // Saved first: launchd checks as soon as it's switched on.
-        await write({ every, lastUsed: lastUsed ?? new Date().toISOString() });
+        await settings.update({ every, lastUsed: lastUsed ?? new Date().toISOString() });
         try {
           await (every ? turnOn() : turnOff());
         } catch (err) {
-          if (every) await write({ every: 0, lastUsed });
+          if (every) await settings.update({ every: 0 });
           throw new Error(`macOS didn’t accept the schedule: ${String(err.stderr || err.message).trim()}`);
         }
       }),
-    used: (now = new Date()) => inTurn(async () => write({ ...(await read()), lastUsed: now.toISOString() })),
   };
 }

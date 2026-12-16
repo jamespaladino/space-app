@@ -33,6 +33,8 @@ Sweep to be quit and reopened.
 Opening the app again while it's running brings up its page. It quits 10 minutes after you close
 the last Sweep tab, or when you choose **Quit**.
 
+**Settings** (the gear) also has the appearance: the same as your Mac, always light, or always dark.
+
 ### Opening automatically
 
 Choose how often under **Settings** (the gear): never, or every 7, 14, 30 or 90 days. The wait is
@@ -92,7 +94,7 @@ Open a category to see its items, and click a name for Quick Look.
 **Overview** lists what Sweep suggests removing. **Storage** shows every file by type, sized by the space it takes. You can select any file there,
 including ones Sweep didn't suggest; the confirmation tells you how many of those are included.
 
-Click the **folder name** in the header to scan a different folder until you quit. To change the folder Sweep starts with,
+Click the **folder name** at the top left to scan a different folder until you quit. To change the folder Sweep starts with,
 edit `folder` in `sweep.config.json`.
 
 ## Moving to the Trash
@@ -105,8 +107,7 @@ other copy is still there. Anything that fails is left alone and reported.
 - Disk space is freed only when you empty the Trash.
 - Sweep won't move items on external or network drives, because some have no Trash and Finder
   would delete the files for good.
-- Every move is recorded in `~/Library/Application Support/Sweep/removed.json` and shown under
-  **History**.
+- Every move is recorded in `~/Library/Application Support/Sweep/removed.json`.
 
 ## Files
 
