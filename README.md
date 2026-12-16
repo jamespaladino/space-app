@@ -19,18 +19,42 @@ npm run --silent scan -- --json > out.json   # full detail
 npm test                                  # uses a temporary folder, never your own
 ```
 
+## The Sweep app
+
+```sh
+npm run install-app                  # build Sweep.app and put it in /Applications; run again to update
+npm run install-app -- --every 30    # also open it every 30 days
+```
+
+This needs Apple's command line tools (`xcode-select --install`). The app runs the code in this
+folder, so run the command again if you move the folder or Node.js. Changes to the code only need
+Sweep to be quit and reopened.
+
+Opening the app again while it's running brings up its page. It quits 10 minutes after you close
+the last Sweep tab, or when you choose **Quit**.
+
+### Opening automatically
+
+Choose how often under **Settings** (the gear): never, or every 7, 14, 30 or 90 days. The wait is
+counted from the last time you used Sweep. It only scans and opens the page; nothing moves until
+you approve it.
+
+macOS does a quick date check when you log in and at 10:00 each day, so a Mac that was asleep or off
+catches up later. That check is `~/Library/LaunchAgents/local.sweep.schedule.plist`. **Never**
+removes it, and so does `npm run install-app -- --every 0`. Choose Never before deleting the app.
+
 ## Permissions
 
-macOS protects Downloads, Desktop and Documents. The first scan may ask whether your terminal
-app can access the folder; click **Allow**. If you see "macOS would not let Sweep read…":
+macOS protects Downloads, Desktop and Documents. The first scan may ask whether Sweep
+(or your terminal app, if you use `npm start`) can access the folder; click **Allow**. If you see "macOS would not let Sweep read…":
 
 1. Open **System Settings > Privacy & Security > Files & Folders**.
-2. Find the app you run Sweep from (Terminal, iTerm or Visual Studio Code) and turn on the folder.
+2. Find Sweep, or the app you run it from (Terminal, iTerm or Visual Studio Code), and turn on the folder.
 3. If it isn't listed, add the app under **Full Disk Access** instead.
 4. Quit and reopen that app.
 
-The first time you move something to the Trash, macOS asks whether your terminal app can control
-**Finder**. Click **OK**. If you declined earlier, turn it on under
+The first time you move something to the Trash, macOS asks whether Sweep or your terminal app can
+control **Finder**. Click **OK**. If you declined earlier, turn it on under
 **Privacy & Security > Automation**.
 
 ## Settings (`sweep.config.json`)
@@ -62,7 +86,7 @@ The first time you move something to the Trash, macOS asks whether your terminal
 ## The review page
 
 The server only listens on `127.0.0.1`, and the link contains a one-time key, so other websites
-can't use it. Open the link printed in the terminal; it stops working when you press Ctrl+C.
+can't use it. It stops working when Sweep quits.
 Open a category to see its items, and click a name for Quick Look.
 
 **Overview** lists what Sweep suggests removing. **Storage** shows every file by type, sized by the space it takes. You can select any file there,

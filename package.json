@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node src/main.js",
     "scan": "node src/cli.js",
+    "install-app": "node scripts/install-app.js",
     "test": "node --test"
   }
 }

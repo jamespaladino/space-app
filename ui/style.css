@@ -58,7 +58,7 @@ button:disabled { opacity: .5; cursor: default; }
 .primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
 /* Ghost buttons at the page edge: line up the label, not the invisible box. */
 #back { display: flex; align-items: center; gap: 4px; margin-left: -8px; padding: 6px 12px 6px 4px; }
-#show-removed { margin-right: -7px; }
+#show-settings { flex: none; margin: 0 -7px 0 -12px; }
 #open-trash { margin-right: -12px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
@@ -147,6 +147,17 @@ dd { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 #removed-list .row, #removed-list .row-head { grid-template-columns: minmax(0, 1fr) 170px 72px; }
 #removed-rows .name:hover { text-decoration: none; }
 
+#settings-title { outline: none; }
+#schedule { min-width: 0; margin: 0; padding: 16px var(--inset) var(--inset); border: 0; border-radius: 10px; background: var(--panel); }
+#schedule legend { float: left; width: 100%; padding: 0 var(--pad); font-weight: 600; } /* floated, so it sits inside the card */
+#schedule-hint { clear: both; padding: 2px var(--pad) 12px; color: var(--muted); }
+#schedule-options { display: flex; flex-direction: column; gap: 2px; }
+.option { display: flex; align-items: center; gap: 14px; padding: 11px var(--pad); border-radius: 8px; cursor: pointer; }
+.option:has(:checked) { background-color: var(--selected); }
+.option:has(:disabled) { opacity: .5; cursor: default; }
+.option:hover:not(:has(:disabled)) { background-image: linear-gradient(var(--hover), var(--hover)); }
+.option input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: inherit; }
+
 #detail-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-top: 18px; }
 #detail-title { font-size: 22px; line-height: 1.3; outline: none; }
 #detail-hint, #detail-count { color: var(--muted); }
@@ -210,6 +221,7 @@ dialog p { margin-top: 10px; }
   :root { --inset: 8px; --pad: 10px; }
   main { padding: 8px 16px 16px; }
   header { padding: 0 16px; gap: 8px; }
+  #show-settings { margin-left: -6px; }
   nav { gap: 0; }
   nav button { padding: 5px 9px; }
   #choose { gap: 6px; padding: 0 6px 0 13px; }

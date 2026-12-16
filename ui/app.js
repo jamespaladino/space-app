@@ -47,7 +47,7 @@ let everything = []; // flagged items plus all other files
 let selected = new Set();
 let groups = new Map(); // key -> { key, section, title, items, button, box }
 let types = new Map(); // the same shape, one per file type
-let view = null; // 'overview', 'map', 'removed' or 'detail'
+let view = null; // 'overview', 'map', 'removed', 'settings' or 'detail'
 let open = null; // the group or type being viewed in 'detail'
 let shown = []; // its items that match the search
 let rows = new Map(); // id -> { box, note }, for the open group only
@@ -75,7 +75,7 @@ async function api(method, route, body) {
     headers: { 'X-Sweep-Token': token, 'Content-Type': 'application/json' },
     body: body && JSON.stringify(body),
   }).catch(() => {
-    throw new Error('Sweep has stopped. Run npm start again.');
+    throw new Error('Sweep has stopped. Open it again to carry on.');
   });
   const json = await res.json();
   if (!res.ok) throw new Error(json.error);
@@ -114,7 +114,7 @@ function toast(message) {
 }
 
 function showStatus(text, progress) {
-  $('overview').hidden = $('detail').hidden = $('map-page').hidden = $('removed').hidden = $('actions').hidden = true;
+  $('overview').hidden = $('detail').hidden = $('map-page').hidden = $('removed').hidden = $('settings').hidden = $('actions').hidden = true;
   $('map-tip').hidden = true;
   view = null;
   markTab();
@@ -257,7 +257,7 @@ function goTo(key) {
 // The header shows which of the two main views you are in, also on their inner pages.
 function markTab() {
   const current = view === 'detail' ? (types.has(open.key) ? 'map' : 'overview') : view;
-  for (const page of ['overview', 'map', 'removed']) {
+  for (const page of ['overview', 'map', 'removed', 'settings']) {
     const button = $(`show-${page}`);
     button.disabled = !view; // nothing to show while scanning
     if (page === current) button.setAttribute('aria-current', 'page');
@@ -269,11 +269,12 @@ function showView(key) {
   const previous = open;
   const cameFrom = view;
   open = groups.get(key) ?? types.get(key) ?? null;
-  view = open ? 'detail' : ['map', 'removed'].includes(key) ? key : 'overview';
+  view = open ? 'detail' : ['map', 'removed', 'settings'].includes(key) ? key : 'overview';
   markTab();
   $('overview').hidden = view !== 'overview';
   $('map-page').hidden = view !== 'map';
   $('removed').hidden = view !== 'removed';
+  $('settings').hidden = view !== 'settings';
   $('detail').hidden = view !== 'detail';
   $('map-tip').hidden = true;
   rows = new Map();
@@ -293,6 +294,10 @@ function showView(key) {
   if (view === 'removed') {
     scrollTo(0, 0);
     showRemoved();
+  } else if (view === 'settings') {
+    scrollTo(0, 0);
+    $('settings-title').focus({ preventScroll: true });
+    showSettings();
   } else if (view === 'detail') {
     scrollTo(0, 0);
     $('detail-title').focus({ preventScroll: true });
@@ -377,6 +382,46 @@ async function showRemoved() {
     }));
   } catch (err) {
     $('removed-empty').textContent = err.message;
+  }
+}
+
+const everyLabel = (days) => (!days ? 'Never' : days === 7 ? 'Every week' : days === 14 ? 'Every 2 weeks' : `Every ${days} days`);
+
+function drawSchedule(s) {
+  const hadFocus = $('schedule').contains(document.activeElement);
+  $('schedule-options').replaceChildren(...s.options.map((days) => {
+    const input = el('input', { type: 'radio', name: 'every', checked: days === s.every, disabled: days > 0 && !s.hasApp });
+    input.addEventListener('change', () => saveSchedule(days, s));
+    return el('label', { className: 'option' }, input, el('span', { textContent: everyLabel(days) }));
+  }));
+  if (!s.hasApp) $('schedule-hint').textContent = 'This needs the Sweep app. Install it with: npm run install-app';
+  if (hadFocus) $('schedule-options').querySelector(':checked')?.focus();
+}
+
+async function showSettings() {
+  try {
+    drawSchedule(await api('GET', 'settings'));
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
+async function saveSchedule(every, before) {
+  try {
+    drawSchedule(await api('POST', 'settings', { every }));
+  } catch (err) {
+    drawSchedule(before); // show what is really set
+    toast(err.message);
+  }
+}
+
+// Tells Sweep this page is open. The app quits a while after the last one closes.
+async function stayConnected() {
+  for (;;) {
+    const res = await fetch('/api/page', { headers: { 'X-Sweep-Token': token } }).catch(() => null);
+    if (!res?.ok) return;
+    await res.body.pipeTo(new WritableStream()).catch(() => {});
+    await new Promise((r) => setTimeout(r, 1000));
   }
 }
 
@@ -486,7 +531,7 @@ function refresh() {
   $('selection').textContent = n ? `${n.toLocaleString()} selected · ${size(sel.size)}` : '';
   setStat('sum-selected', sel.size, plural(n));
   $('move').disabled = n === 0;
-  $('actions').hidden = n === 0 || !view || view === 'removed';
+  $('actions').hidden = n === 0 || !view || view === 'removed' || view === 'settings';
   return sel;
 }
 
@@ -551,7 +596,7 @@ $('cancel').addEventListener('click', () => $('confirm').close());
 $('confirm').addEventListener('cancel', (e) => moving && e.preventDefault()); // Esc
 $('confirm-move').addEventListener('click', moveSelected);
 $('notice-close').addEventListener('click', () => ($('notice').hidden = true));
-for (const page of ['overview', 'map', 'removed']) {
+for (const page of ['overview', 'map', 'removed', 'settings']) {
   $(`show-${page}`).addEventListener('click', () => {
     if (view && view !== page) goTo(page); // no view yet while scanning
   });
@@ -593,3 +638,4 @@ new ResizeObserver(([entry]) => {
 $('open-trash').addEventListener('click', () => api('POST', 'open-trash').catch((e) => toast(e.message)));
 
 poll();
+stayConnected();

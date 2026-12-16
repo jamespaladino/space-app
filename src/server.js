@@ -89,7 +89,7 @@ async function readJson(req) {
   }
 }
 
-export async function startServer(config, { port = config.port, dryRun = false, analyze = realAnalyze, actions = finder, trash, logFile } = {}) {
+export async function startServer(config, { port = config.port, dryRun = false, analyze = realAnalyze, actions = finder, trash, logFile, schedule, idleMs = 0, onIdle } = {}) {
   const token = randomBytes(24).toString('hex');
   let generation = 0;
   let byId = new Map();
@@ -100,6 +100,28 @@ export async function startServer(config, { port = config.port, dryRun = false, 
   let job = { status: 'idle' };
   let running = null;
   let stopping = false;
+  let pages = 0; // open in a browser right now
+  let idleTimer;
+
+  function watchForIdle() {
+    clearTimeout(idleTimer);
+    if (!idleMs || pages || stopping) return;
+    idleTimer = setTimeout(() => (running || choosing ? watchForIdle() : onIdle()), idleMs);
+  }
+
+  // Each page holds this request open for as long as it exists. Unlike a timer
+  // in the page, that still works when the tab is in the background.
+  function stayOpen(req, res) {
+    pages++;
+    clearTimeout(idleTimer);
+    schedule?.used().catch(() => {}); // only affects when Sweep next opens itself
+    res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
+    res.write('open\n');
+    res.on('close', () => {
+      pages--;
+      watchForIdle();
+    });
+  }
 
   async function rescan() {
     const gen = ++generation;
@@ -152,7 +174,7 @@ export async function startServer(config, { port = config.port, dryRun = false, 
     const given = Buffer.from(String(req.headers['x-sweep-token'] ?? ''));
     const want = Buffer.from(token);
     if (given.length !== want.length || !timingSafeEqual(given, want)) {
-      throw new HttpError(403, 'This page has expired. Open the link printed in your terminal.');
+      throw new HttpError(403, 'This page has expired. Open Sweep again.');
     }
   }
 
@@ -223,6 +245,11 @@ export async function startServer(config, { port = config.port, dryRun = false, 
     'POST /api/trash': startRemoval,
     'GET /api/trash': async () => job,
     'GET /api/removed': async () => ({ entries: (await readLog(logFile)).slice(-500).reverse() }),
+    'GET /api/settings': () => schedule.get(),
+    'POST /api/settings': async (req) => {
+      await schedule.set((await readJson(req)).every);
+      return schedule.get();
+    },
     'POST /api/open-trash': async () => void (await actions.openTrash()),
     'POST /api/choose-folder': chooseFolder,
     'POST /api/reveal': async (req) => void (await actions.reveal((await itemFor(req)).path)),
@@ -248,8 +275,9 @@ export async function startServer(config, { port = config.port, dryRun = false, 
         return send(200, type, await readFile(new URL(file, UI)));
       }
       const handler = `${req.method} ${pathname}`;
-      if (!Object.hasOwn(api, handler)) throw new HttpError(404, 'Not found');
+      if (!Object.hasOwn(api, handler) && handler !== 'GET /api/page') throw new HttpError(404, 'Not found');
       authorize(req);
+      if (handler === 'GET /api/page') return stayOpen(req, res);
       send(200, 'application/json', JSON.stringify((await api[handler](req)) ?? { ok: true }));
     } catch (err) {
       send(err.status ?? 500, 'application/json', JSON.stringify({ error: err.message }));
@@ -269,6 +297,7 @@ export async function startServer(config, { port = config.port, dryRun = false, 
     return listen(0); // busy: take any free port
   });
   rescan();
+  watchForIdle();
 
   const origin = `http://127.0.0.1:${server.address().port}`;
   return {
@@ -278,6 +307,7 @@ export async function startServer(config, { port = config.port, dryRun = false, 
     url: `${origin}/#${token}`,
     close: async () => {
       stopping = true;
+      clearTimeout(idleTimer);
       await running; // let the current batch finish and be logged
       actions.close?.();
       server.closeAllConnections();
