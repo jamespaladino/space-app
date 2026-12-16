@@ -26,6 +26,7 @@ const STATIC = {
   '/types.js': ['types.js', 'text/javascript'],
   '/treemap.js': ['treemap.js', 'text/javascript'],
   '/style.css': ['style.css', 'text/css'],
+  '/icon.svg': ['icon.svg', 'image/svg+xml'],
 };
 
 let preview = null;
@@ -235,7 +236,7 @@ export async function startServer(config, { port = config.port, dryRun = false, 
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
-        'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
       });
       res.end(body);
     };

@@ -42,6 +42,7 @@ async function ready() {
 test('API needs the token and the right Host', async () => {
   assert.equal((await call('GET', '/api/state', { token: 'wrong' })).status, 403);
   assert.equal((await call('GET', '/')).status, 200);
+  assert.match((await call('GET', '/icon.svg')).headers.get('content-type'), /^image\/svg\+xml/);
   const status = await new Promise((resolve, reject) => {
     const { port } = new URL(server.origin);
     http.get({ host: '127.0.0.1', port, path: '/', headers: { Host: 'evil.example' } }, (r) => resolve(r.resume().statusCode)).on('error', reject);

@@ -28,6 +28,7 @@ header {
   position: sticky; top: 0; z-index: 2; height: var(--header); display: flex; align-items: center; gap: 16px;
   padding: 0 max(24px, calc((100% - 1080px) / 2 + 24px)); background: var(--bg);
 }
+#brand { flex: none; width: 33px; height: 30px; fill: var(--text); }
 #show-removed { flex: none; margin-left: auto; }
 nav { display: flex; gap: 4px; }
 #choose svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -204,6 +205,7 @@ dialog p { margin-top: 10px; }
 
 #toast { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 9px 16px; border-radius: 8px; background: var(--text); color: var(--bg); }
 
+@media (max-width: 480px) { #brand { display: none; } } /* the folder name needs the room */
 @media (max-width: 680px) {
   :root { --inset: 8px; --pad: 10px; }
   main { padding: 8px 16px 16px; }
