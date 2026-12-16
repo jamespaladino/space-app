@@ -12,6 +12,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { analyze as realAnalyze } from './analyze.js';
 import { resolveSelection } from '../ui/selection.js';
+import { details, thumbnail } from './preview.js';
 import { removeItems } from './remove.js';
 import { rules } from './rules/index.js';
 import { APPEARANCES } from './settings.js';
@@ -31,6 +32,8 @@ const STATIC = {
 let preview = null;
 let picker = null;
 export const finder = {
+  thumbnail,
+  details,
   reveal: (p) => run('/usr/bin/open', ['-R', p]),
   preview: async (p) => {
     preview?.kill(); // one preview window at a time, and only ever our own
@@ -139,7 +142,7 @@ export async function startServer(config, { port = config.port, dryRun = false, 
         byId.set(id, f);
         return {
           id, name: f.name, relPath: f.relPath, kind: f.kind, ext: f.ext, size: f.size, createdAt: f.createdAt,
-          lastUsedAt: f.activeAt || f.createdAt,
+          modifiedAt: f.contentModifiedAt ?? f.modifiedAt, lastUsedAt: f.activeAt || f.createdAt,
         };
       };
       const items = findings.map((f, i) => {
@@ -183,6 +186,15 @@ export async function startServer(config, { port = config.port, dryRun = false, 
       throw new HttpError(410, `${item.name} is no longer there. Scan again to refresh the list.`);
     });
     return item;
+  }
+
+  // Stops drawing as soon as the page moves on to another item.
+  async function sendThumbnail(req, res, send) {
+    const { path: file, kind } = await itemFor(req);
+    const gone = new AbortController();
+    res.on('close', () => gone.abort());
+    const png = kind === 'folder' || kind === 'project' ? null : await actions.thumbnail(file, { signal: gone.signal });
+    if (!res.destroyed) png ? send(200, 'image/png', png) : send(204, 'image/png');
   }
 
   const notWhileMoving = () => {
@@ -255,6 +267,7 @@ export async function startServer(config, { port = config.port, dryRun = false, 
       return readSettings();
     },
     'POST /api/choose-folder': chooseFolder,
+    'POST /api/details': async (req) => actions.details((await itemFor(req)).path),
     'POST /api/reveal': async (req) => void (await actions.reveal((await itemFor(req)).path)),
     'POST /api/preview': async (req) => void (await actions.preview((await itemFor(req)).path)),
   };
@@ -266,7 +279,7 @@ export async function startServer(config, { port = config.port, dryRun = false, 
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
-        'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
       });
       res.end(body);
     };
@@ -284,9 +297,10 @@ export async function startServer(config, { port = config.port, dryRun = false, 
         return send(200, type, body);
       }
       const handler = `${req.method} ${pathname}`;
-      if (!Object.hasOwn(api, handler) && handler !== 'GET /api/page') throw new HttpError(404, 'Not found');
+      if (!Object.hasOwn(api, handler) && handler !== 'GET /api/page' && handler !== 'POST /api/thumbnail') throw new HttpError(404, 'Not found');
       authorize(req);
       if (handler === 'GET /api/page') return stayOpen(req, res);
+      if (handler === 'POST /api/thumbnail') return await sendThumbnail(req, res, send);
       send(200, 'application/json', JSON.stringify((await api[handler](req)) ?? { ok: true }));
     } catch (err) {
       send(err.status ?? 500, 'application/json', JSON.stringify({ error: err.message }));

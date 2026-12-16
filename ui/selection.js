@@ -48,3 +48,12 @@ export function resolveSelection(items, selected) {
   );
   return { moving, covered, lastCopies, size: moving.reduce((s, i) => s + i.size, 0) };
 }
+
+/**
+ * The items a removal really moved. Items are handled in order, so when it stops
+ * early the ones it never reached are at the end.
+ */
+export function movedItems(moving, { skipped, notAttempted }) {
+  const left = new Set(skipped.map((s) => s.relPath));
+  return moving.slice(0, moving.length - notAttempted).filter((i) => !left.has(i.relPath));
+}

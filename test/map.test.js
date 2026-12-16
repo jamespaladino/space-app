@@ -55,3 +55,11 @@ test('search matches every word in the name, folder or reason, whatever the case
   assert.deepEqual(find('identical'), [1]);
   assert.deepEqual(find('menu nothing'), []);
 });
+
+test('works out what was really moved', async () => {
+  const { movedItems } = await import('../ui/selection.js');
+  const moving = ['a', 'b', 'c', 'd'].map((relPath) => ({ relPath }));
+  const names = (result) => movedItems(moving, result).map((i) => i.relPath);
+  assert.deepEqual(names({ skipped: [], notAttempted: 0 }), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(names({ skipped: [{ relPath: 'b' }], notAttempted: 1 }), ['a', 'c']);
+});

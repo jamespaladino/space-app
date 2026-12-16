@@ -21,6 +21,8 @@ const find = (item) => {
   return TYPES.find(([, , , set]) => set.has(item.ext)) ?? OTHER;
 };
 
+export const iconFor = (item) => (item.kind === 'folder' ? 'folder' : find(item)[2]);
+
 /** Groups files by type, largest type first. Plain folders are skipped: their files are counted instead. */
 export function groupByType(items) {
   const found = new Map();

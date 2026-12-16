@@ -90,6 +90,7 @@ control **Finder**. Click **OK**. If you declined earlier, turn it on under
 The server only listens on `127.0.0.1`, and the link contains a one-time key, so other websites
 can't use it. It stops working when Sweep quits.
 Open a category to see its items, and click a name for Quick Look.
+Pointing at an item's name shows a card with its picture and details.
 
 **Overview** lists what Sweep suggests removing. **Storage** shows every file by type, sized by the space it takes. You can select any file there,
 including ones Sweep didn't suggest; the confirmation tells you how many of those are included.
