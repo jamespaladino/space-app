@@ -149,7 +149,7 @@ export async function startServer(config, { port = config.port, dryRun = false, 
         return {
           ...describe(f, `${gen}-${i}`),
           verdict: f.verdict, group: f.groupRule, // Only what the page's title and columns don't already say. The log keeps every reason.
-          reasons: f.matches.filter((m) => !m.ageOnly && m.ruleId !== 'empty-folder').map((m) => m.reason),
+          reasons: f.matches.filter((m) => !m.ageOnly && !['empty-folder', 'screenshot'].includes(m.ruleId)).map((m) => m.reason),
           dependsOn: f.matches.filter((m) => m.dependsOn).map((m) => rel(m.dependsOn)),
         };
       });
@@ -331,7 +331,7 @@ export async function startServer(config, { port = config.port, dryRun = false, 
     close: async () => {
       stopping = true;
       clearTimeout(idleTimer);
-      await running; // let the current batch finish and be logged
+      await running; // let the move finish and be logged
       actions.close?.();
       server.closeAllConnections();
       return new Promise((r) => server.close(r));

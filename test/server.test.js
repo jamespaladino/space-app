@@ -98,3 +98,24 @@ test('selection: warns only when no copy would be left', () => {
   assert.deepEqual(last('a (1).zip', 'a'), []);
   assert.deepEqual(resolveSelection([it('x', 1, ['d/x']), it('d')], new Set(['x', 'd'])).lastCopies.map((i) => i.id), ['x']);
 });
+
+test('a screenshot’s age is left to its column, but other reasons stay', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'sweep-shots-'));
+  await writeFile(path.join(dir, 'Screenshot 1.png'), 'one picture');
+  await writeFile(path.join(dir, 'Screenshot 2.png'), 'another, saved twice');
+  await writeFile(path.join(dir, 'Screenshot 2 (1).png'), 'another, saved twice');
+  const own = await startServer({ ...DEFAULTS, folder: dir, screenshotAgeDays: -1 }, {
+    port: 0, analyze: (c, p) => analyze(c, p, { cacheFile: null, appDirs: [] }),
+  });
+  try {
+    let state;
+    do state = await (await fetch(`${own.origin}/api/state`, { headers: { 'X-Sweep-Token': own.token } })).json();
+    while (state.status !== 'ready');
+    const reasons = Object.fromEntries(state.items.map((i) => [i.name, i.reasons]));
+    assert.deepEqual(reasons['Screenshot 1.png'], []);
+    assert.deepEqual(reasons['Screenshot 2 (1).png'], ['Identical copy of Screenshot 2.png']);
+  } finally {
+    await own.close();
+    await rm(dir, { recursive: true, force: true }); // only ever the temp fixture
+  }
+});

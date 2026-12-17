@@ -172,3 +172,14 @@ test('server: moves by id, lists removals, then rescans', async () => {
     await s.close();
   }
 });
+
+test('moves everything in one request, and progress only goes up', async () => {
+  const { pick, opts } = await prepare();
+  const requests = [];
+  const seen = [];
+  const trash = (paths) => (requests.push(paths.length), fakeTrash(paths));
+  await removeItems(pick('a (1).pdf', 'x.crdownload', 'fonts.zip', 'fonts'), { ...opts, trash, onProgress: (p) => seen.push(p.done) });
+  assert.deepEqual(requests, [4]);
+  assert.deepEqual(seen, seen.toSorted((a, b) => a - b));
+  assert(seen.at(-1) <= 4);
+});

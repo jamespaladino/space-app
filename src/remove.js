@@ -6,7 +6,7 @@ import { appendLog, readLog } from './removal-log.js';
 import { measure } from './scanner.js';
 import { finderTrash } from './trash.js';
 
-const BATCH = 20;
+const isGone = (item) => lstat(item.path).then(() => false, (err) => err.code === 'ENOENT');
 
 async function unchanged(item) {
   const st = await lstat(item.path);
@@ -65,49 +65,59 @@ export async function removeItems(items, {
     return false;
   };
   const checks = { root, rootReal, trashDevice, lookup, leaving };
+  const total = items.length;
   const moved = [];
   const skipped = [];
+  const ready = [];
   let fatal = null;
 
-  for (let i = 0; i < items.length && !fatal && !shouldStop(); i += BATCH) {
-    const ready = [];
-    for (const item of items.slice(i, i + BATCH)) {
-      const why = await objection(item, checks);
-      if (why) skipped.push({ relPath: item.relPath, why });
-      else ready.push(item);
-    }
-    if (dryRun) {
-      moved.push(...ready);
-    } else if (ready.length) {
-      const results = await trash(ready.map((item) => item.path));
-      const entries = [];
-      for (const [j, item] of ready.entries()) {
-        // Trust the disk, not the reply: moved means the original path is gone.
-        const gone = await lstat(item.path).then(() => false, (err) => err.code === 'ENOENT');
-        if (gone) {
-          moved.push(item);
-          entries.push({
-            timestamp: new Date().toISOString(),
-            originalPath: item.path,
-            size: item.size,
-            reason: item.matches.map((m) => m.reason).join('; '),
-            kind: item.kind,
-            trashedTo: results[j].trashedTo,
-          });
-          continue;
-        }
-        skipped.push({ relPath: item.relPath, why: results[j].error ? `Finder could not move it: ${results[j].error}` : 'Finder did not move it' });
-        if (results[j].code === '-1743') {
-          fatal = 'macOS is blocking Sweep from controlling Finder. Allow it in System Settings > Privacy & Security > Automation, then try again.';
-        }
-      }
-      if (entries.length) {
-        await appendLog(entries, logFile).catch((err) => {
-          fatal = `Stopped because the removal log could not be written: ${err.message}`;
+  // Checking is the first half of the progress, moving the second.
+  for (const [n, item] of items.entries()) {
+    if (shouldStop()) break;
+    const why = await objection(item, checks);
+    if (why) skipped.push({ relPath: item.relPath, why });
+    else ready.push(item);
+    onProgress({ done: dryRun ? n + 1 : (n + 1) / 2, total });
+  }
+
+  if (dryRun) {
+    moved.push(...ready);
+  } else if (ready.length && !shouldStop()) {
+    // All in one go, so Finder plays its sound once. It works through them in order.
+    let next = 0;
+    const watch = setInterval(async () => {
+      const from = next;
+      let at = from;
+      while (at < ready.length && (await isGone(ready[at]))) at++;
+      if (at > next) onProgress({ done: (total + (next = at)) / 2, total });
+    }, 250);
+    const results = await trash(ready.map((item) => item.path)).finally(() => clearInterval(watch));
+
+    const entries = [];
+    for (const [n, item] of ready.entries()) {
+      // Trust the disk, not the reply: moved means the original path is gone.
+      if (await isGone(item)) {
+        moved.push(item);
+        entries.push({
+          timestamp: new Date().toISOString(),
+          originalPath: item.path,
+          size: item.size,
+          reason: item.matches.map((m) => m.reason).join('; '),
+          kind: item.kind,
+          trashedTo: results[n].trashedTo,
         });
+        continue;
+      }
+      skipped.push({ relPath: item.relPath, why: results[n].error ? `Finder could not move it: ${results[n].error}` : 'Finder did not move it' });
+      if (results[n].code === '-1743') {
+        fatal = 'macOS is blocking Sweep from controlling Finder. Allow it in System Settings > Privacy & Security > Automation, then try again.';
       }
     }
-    onProgress({ done: Math.min(i + BATCH, items.length), total: items.length });
+    if (entries.length) {
+      await appendLog(entries, logFile).catch((err) => {
+        fatal = `The items were moved, but the removal log could not be written: ${err.message}`;
+      });
+    }
   }
   return {
     dryRun, error: fatal, skipped, moved: moved.length,
